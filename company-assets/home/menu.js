@@ -1,0 +1,1 @@
+'use strict';(()=>{const b=document.getElementById('mobile-mobile-menu-btn'),n=document.getElementById('mobile-mobile-nav');if(b&&n)b.addEventListener('click',()=>{const h=n.classList.contains('hidden');n.classList.toggle('hidden');b.setAttribute('aria-expanded',String(h));});})();

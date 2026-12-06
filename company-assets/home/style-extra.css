@@ -1,0 +1,11 @@
+
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .accent-rule { border-top-width: 3px; border-top-style: solid; }
+  
+@media (max-width: 900px) { [data-qty-home-variant="desktop"] {display:none !important;} body {overflow-x:hidden;} }
+@media (width > 900px) { [data-qty-home-variant="mobile"] {display:none !important;} }
+
+[data-qty-public-user-portal="true"]{grid-column:1/-1;}
