@@ -9,3 +9,12 @@
 @media (width > 900px) { [data-qty-home-variant="mobile"] {display:none !important;} }
 
 [data-qty-public-user-portal="true"]{grid-column:1/-1;}
+
+/* Four business divisions and optical logo sizing */
+.qty-four-divisions{grid-template-columns:repeat(4,minmax(0,1fr));}
+.qty-estate-card{border-top-color:#68533f;}
+.qty-estate-card:hover{border-color:#68533f;}
+.qty-estate-label{color:#68533f;}
+.qty-estate-art{height:5rem;max-width:100%;width:auto;object-fit:contain;}
+.qty-archie-art{transform:scale(1.22);transform-origin:center;}
+@media(max-width:900px){.qty-estate-art{height:4rem;}}
