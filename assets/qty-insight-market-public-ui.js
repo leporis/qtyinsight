@@ -3,8 +3,25 @@
 'use strict';
 const attached=new WeakSet();
 const rename=(n,from,to)=>{if(n&&n.textContent===from)n.textContent=to;};
+function compactQuoteCards(o){
+ for(const b of o.querySelectorAll('.qty-quote-grid > button[data-key]')){
+   if(b.querySelector(':scope > .qty-quote-head'))continue;
+   const label=b.querySelector(':scope > .qty-quote-label');if(!label)continue;
+   const notes=Array.from(b.querySelectorAll(':scope > small'));
+   const date=notes.find(n=>/^\d{4}-\d{2}-\d{2}(?:\s|$)/.test(n.textContent));
+   const head=document.createElement('div');head.className='qty-quote-head';
+   label.before(head);head.append(label);
+   const dateBox=document.createElement('div');dateBox.className='qty-quote-datebox';head.append(dateBox);
+   if(date){const stamp=document.createElement('time');stamp.className='qty-quote-date';stamp.dateTime=date.textContent.slice(0,10);stamp.textContent=stamp.dateTime;dateBox.append(stamp);}
+   const source=notes.find(n=>n.classList.contains('qty-us-quote-source'));
+   if(source){const warnings=[];if(source.textContent.includes('잠정'))warnings.push('잠정');if(b.dataset.freshness!=='CURRENT_OBSERVED_SESSION'||source.textContent.includes('실패'))warnings.push('확인 필요');if(warnings.length){const flag=document.createElement('span');flag.className='qty-quote-warning';flag.textContent=warnings.join(' · ');dateBox.append(flag);}}
+   if(notes.length){const detail=notes.map(n=>n.textContent).filter(Boolean).join(' · ');b.title=detail;b.setAttribute('aria-description',detail);}
+   notes.forEach(n=>n.remove());
+ }
+}
 function cleanMarket(host,ctx){
  const o=host.querySelector('#qtyFourAxisOverviewV1');if(!o)return;
+ compactQuoteCards(o);
  const d=ctx?.domains?.market_four_axis_descriptive;
  const state=o.querySelector('.qty-r07-status');
  if(state){
