@@ -24,9 +24,9 @@ function table(id,cols,rows,empty){
 }
 async function accounts(){
  let source={},qb=null,qd=null,qro=null,legacySource=null,active='큐비',filter='';
- const keyList=['qb','qro','qd-short','qd-medium','qd-long'];
- const names=['큐비','큐로','큐디 · 단기','큐디 · 중기','큐디 · 장기'];
- let oldRoute=/^#qro-(owned|inverse)$/.test(location.hash);active=names[keyList.indexOf(oldRoute?'qro':location.hash.slice(1))]||names[0];
+ const keyList=hosted?['qro']:['qb','qro','qd-short','qd-medium','qd-long'];
+ const names=hosted?['큐로']:['큐비','큐로','큐디 · 단기','큐디 · 중기','큐디 · 장기'];
+ let oldRoute=!hosted&&/^#qro-(owned|inverse)$/.test(location.hash);active=names[keyList.indexOf(oldRoute?'qro':location.hash.slice(1))]||names[0];
  const archive=document.createElement('div'),signals=document.createElement('div');archive.className=signals.className='qty-account-table';by('log').parentElement.after(signals,archive);
  function render(){
   window.history.replaceState(null,'','#'+keyList[names.indexOf(active)]);
@@ -54,7 +54,7 @@ async function accounts(){
   }else{
    const period=active.split(' · ')[1];if(qa){cash=qa.cash;origin=QD.origin(qd);time=QD.stamp(qd);note='해당 계좌 보유종목 없음';history='해당 거래 없음';detail=QD.note(qd,qa,qr);hold=qa.positions.map(p=>[p.name,p.code,p.quantity,p.average_entry,QD.mark(qd,p,qr),p.cost]);fills=QD.tradeRows(qa)}else{origin=qd?'큐디 R3 사전검증 후보 원장':'운영 원장 미수신';time=qd?.market||'';note=qd?.message||'운영 원장 미수신';history=note;detail=qd?'해당 기간 진입 후보 '+(qd.rows||[]).filter(r=>r.period===period).length+'건 · 운영 전':'';}
   }
-  put('side',origin);put('meta',active);put('asof',time);put('status',origin+(time?' · '+time:''));put('metrics',active.startsWith('큐디')&&!qa?'자동 체결 전':'현금 '+money(cash));put('breakdown',detail);put('allocation',(allocation?allocation+' · ':'')+'검증된 누적 성과 시계열 미수신');
+  put('side',origin);put('meta',active);put('asof',time);put('status',origin+(time?' · '+time:'')+(hosted&&qro?' · 공개 발행 '+source.qro.current.published_at+' · 실시간 계좌 아님':''));put('metrics',active.startsWith('큐디')&&!qa?'자동 체결 전':'현금 '+money(cash));put('breakdown',detail);put('allocation',(allocation?allocation+' · ':'')+'검증된 누적 성과 시계열 미수신');
   const complete=qa?true:active==='큐로'?!!qro?.hold:active==='큐비'&&!!qb?.account;
   const priced=complete&&hold.every(h=>Number.isFinite(h[4])&&Number.isFinite(h[2]));
   const stock=qa?qs.stock:bs?bs.stock:priced?hold.reduce((v,h)=>v+h[2]*h[4],0):null;
@@ -76,15 +76,11 @@ async function accounts(){
   const control=document.createElement('input');control.type='search';control.placeholder='종목명 검색';control.setAttribute('aria-label',control.placeholder);control.value=filter;by('filter').replaceChildren(control);
   function update(){if(active==='큐로')table('trades',QRO.tradeHeaders,QRO.tradeRows(qro,filter),history);else if(qa)table('trades',QD.tradeHeaders,QD.tradeRows(qa,filter),history);else if(active==='큐비'&&qb)table('trades',P.qbTradeHeaders,(qb===source.qb?.ledger?P.qbHistoryRows(source.qb,source.display_performance,filter):P.qbTrades(qb,source.display_performance,filter)),history);else table('trades',['종목명','구분','수량',P.terms.price,P.terms.amount,'비고'],fills.filter(row=>row.join(' ').includes(filter)).map(row=>[row[0],...row.slice(2)]),history)}
   control.oninput=()=>{filter=control.value;update()};update();put('log',detail);
-  archive.hidden=signals.hidden=active!=='큐로';if(active==='큐로'){QRO.archive(archive,legacySource,oldRoute);QRO.signals(signals,qro);oldRoute=false;}
-  if(hosted&&!qb&&!qro&&!legacySource&&!qd){
-   put('status','공개 화면 · 계좌 상세는 소유자 화면에서 확인하거나 원장 JSON을 여세요.');
-   const a=element('a','내 가상계좌 보기 · ChatGPT 로그인');a.href='https://qty-insight-market-workspace.yang-changmo.chatgpt.site/accounts.html';by('metrics').replaceChildren(a);
-   put('allocation','원장 연결 후 표시');put('breakdown','선택한 JSON은 이 브라우저에서만 읽습니다.')
-  }
+  archive.hidden=hosted||active!=='큐로';signals.hidden=active!=='큐로';if(active==='큐로'){if(!hosted)QRO.archive(archive,legacySource,oldRoute);QRO.signals(signals,qro);oldRoute=false;}
+  if(hosted&&!qro){put('status','큐로 공개 승인 원장 미연결 · 자료 표시 중단');put('metrics','자료 없음');put('allocation','자료 없음');put('breakdown','확인된 발행본이 있을 때만 표시합니다.');}
  }
- {try{source=await jsonAt('paper-snapshot.json');legacySource=source.qro;qro=QRO.published(source.qro);qd=source.qd;qb=qbPublished(source.qb)}catch{}}
- by('import').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());const dates=Object.keys(d).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort();const v=d[dates.at(-1)]||d;
+ {try{source=await jsonAt('paper-snapshot.json');qro=QRO.published(source.qro);if(!hosted){legacySource=source.qro;qd=source.qd;qb=qbPublished(source.qb)}}catch{}}
+ if(hosted){const el=by('import');el.closest('label').style.display='none';el.disabled=true}else by('import').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());const dates=Object.keys(d).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort();const v=d[dates.at(-1)]||d;
  if(v.account&&Array.isArray(v.account.positions)&&Array.isArray(v.transactions)&&v.trade_date){source.display_performance=null;qb=v;active='큐비'}
  else if(QRO.local(d)){qro=QRO.local(d);active=names[1]}
  else if(d.ledger_proof?.account?.owned&&d.ledger_proof?.account?.inverse&&Array.isArray(d.ledger_proof.new_fills)){legacySource=d;oldRoute=true;active=names[1]}

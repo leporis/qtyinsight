@@ -36,7 +36,8 @@
  function put(arr,start,...values){values.forEach((v,i)=>arr[start+i]=String(v??'—'))}
  function copy(arr,...indices){for(const i of indices)arr[i]=original[i]}
  async function fetchJSON(path){const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error(r.status);return r.json()}
- const sample=new URLSearchParams(location.search).get('input')==='stitch';
+ const publicSite=location.hostname.endsWith('github.io');
+ const sample=!publicSite&&new URLSearchParams(location.search).get('input')==='stitch';
  if(sample){apply(original);document.title='스티치 디자인 예시 · QTY';document.documentElement.removeAttribute('data-pending');return}
  function common(arr){
   put(arr,0,'QTY','Insight','마켓 브리핑','가상계좌 관리','브리핑 원문','원장 상세','QTY 가상매매',original[7],'조회 전용','QTY','KST','발행 자료');
@@ -49,21 +50,22 @@
  function showRows(key,count,max){for(let j=1;j<=max;j++){const el=block(key+j);if(el)el.hidden=j>count;if(el)el.style.display=j>count?'none':''}}
  function chooseRows(posts){return posts.filter(p=>typeof p.body==='string'&&typeof p.title==='string'&&typeof p.category==='string').sort((a,b)=>b.title.slice(0,16).localeCompare(a.title.slice(0,16)))}
  async function accounts(){
-  const s=await fetchJSON('paper-snapshot.json'),qb=qbPublished(s.qb),qro=QRO.published(s.qro),oldRoute=/^#qro-(owned|inverse)$/.test(location.hash);
+  const s=await fetchJSON('paper-snapshot.json'),qb=publicSite?null:qbPublished(s.qb),qro=QRO.published(s.qro),oldRoute=!publicSite&&/^#qro-(owned|inverse)$/.test(location.hash);
+  if(publicSite&&!qro)throw Error('QRO publication unavailable');
   const owner=Number(new URLSearchParams(location.search).get('owner'));
   const initial=keyList.indexOf(oldRoute?'qro':location.hash.slice(1));
-  let active=initial>=0?initial:([0,1,2][owner]??0),search='',side='';
+  let active=publicSite?1:initial>=0?initial:([0,1,2][owner]??0),search='',side='';
   const perf=s.display_performance;
   const qbRef=qb?P.ref(perf,'qb',qb.account.positions,qb.account.cash):null;
   const qdRef=(period,a)=>{const r=P.ref(perf,'qd-'+period,a.positions,a.cash);return r&&s.qd.market<=r.asof?r:null};
-  const accounts=[(qb?{name:'큐비',qbLedger:qb,cash:qb.account.cash,hold:Object.fromEntries(qb.account.positions.map(p=>[p.code,p.quantity])),marks:Object.fromEntries(qb.account.positions.map(p=>[p.code,{price:P.mark(qbRef,p)}])),fills:qb.transactions.map(t=>({...t,side:t.side==='매수'?'BUY':'SELL',filled:t.quantity,executed_at:''})),origin:'큐비 · Google Drive 원장',day:qb.trade_date}:{name:'큐비',cash:s.qb.cash,count:s.qb.transactions,origin:'큐비 운영 영수증',day:'2026-11-30'}),{...(qro||QRO.missing()),qro:true},...['단기','중기','장기'].map(period=>{const qa=QD.account(s.qd,period);return qa?{name:'큐디 · '+period,qdAccount:qa,cash:qa.cash,hold:Object.fromEntries(qa.positions.map(p=>[p.code,p.quantity])),fills:qa.transactions.map(t=>({...t,filled:t.quantity})),origin:QD.origin(s.qd),day:QD.stamp(s.qd)}:{name:'큐디 · '+period,candidates:(s.qd?.rows||[]).filter(r=>r.period===period),origin:'큐디 사전검증 후보',day:s.qd?.market||'—'}})];
+  const accounts=publicSite?[null,{...qro,qro:true},null,null,null]:[(qb?{name:'큐비',qbLedger:qb,cash:qb.account.cash,hold:Object.fromEntries(qb.account.positions.map(p=>[p.code,p.quantity])),marks:Object.fromEntries(qb.account.positions.map(p=>[p.code,{price:P.mark(qbRef,p)}])),fills:qb.transactions.map(t=>({...t,side:t.side==='매수'?'BUY':'SELL',filled:t.quantity,executed_at:''})),origin:'큐비 · Google Drive 원장',day:qb.trade_date}:{name:'큐비',cash:s.qb.cash,count:s.qb.transactions,origin:'큐비 운영 영수증',day:'2026-11-30'}),{...(qro||QRO.missing()),qro:true},...['단기','중기','장기'].map(period=>{const qa=QD.account(s.qd,period);return qa?{name:'큐디 · '+period,qdAccount:qa,cash:qa.cash,hold:Object.fromEntries(qa.positions.map(p=>[p.code,p.quantity])),fills:qa.transactions.map(t=>({...t,filled:t.quantity})),origin:QD.origin(s.qd),day:QD.stamp(s.qd)}:{name:'큐디 · '+period,candidates:(s.qd?.rows||[]).filter(r=>r.period===period),origin:'큐디 사전검증 후보',day:s.qd?.market||'—'}})];
   // Preserve the original five Stitch cards; QRO is one account.
-  const group=block('Virtual Account Multi');group.dataset.qtyiAccountCount='5';
+  const group=block('Virtual Account Multi');group.dataset.qtyiAccountCount=publicSite?'1':'5';if(publicSite)group.style.gridTemplateColumns='minmax(0,1fr)';
   const ledger=block('Execution-Grade');
   const cleanTable=document.createElement('div');cleanTable.className='qty-account-table';ledger.after(cleanTable);ledger.style.display='none';
   const originalFills=block('Execution 1').closest('table'),qdFills=document.createElement('div');qdFills.className='qty-account-table candidate-table qd-ledger-table';originalFills.after(qdFills);qdFills.hidden=true;
   const qdNote=document.createElement('p');qdNote.className='qd-snapshot-note';block('Title Row').after(qdNote);qdNote.hidden=true;
-  const qroArchive=document.createElement('div'),qroSignals=document.createElement('div');qroArchive.className=qroSignals.className='qty-account-table candidate-table';qdFills.after(qroSignals,qroArchive);qroArchive.hidden=qroSignals.hidden=true;QRO.archive(qroArchive,s.qro,oldRoute);QRO.signals(qroSignals,qro);
+  const qroArchive=document.createElement('div'),qroSignals=document.createElement('div');qroArchive.className=qroSignals.className='qty-account-table candidate-table';qdFills.after(qroSignals,qroArchive);qroArchive.hidden=qroSignals.hidden=true;if(!publicSite)QRO.archive(qroArchive,s.qro,oldRoute);QRO.signals(qroSignals,qro);
   function rows(columns,records,empty,dest=cleanTable){
    dest.replaceChildren();
    if(!records.length){const message=document.createElement('p');message.textContent=empty;dest.append(message);return}
@@ -84,14 +86,14 @@
    const displayName=code=>(qa?.positions||a.qbLedger?.account.positions||[]).find(p=>p.code===code)?.name||QRO.nameFor(code);
    const ordered=holds.map(([code],j)=>({name:displayName(code),value:values[j]})).filter(x=>Number.isFinite(x.value)).sort((x,y)=>y.value-x.value);
    const legendPositions=ordered.length<=4?ordered:[...ordered.slice(0,3),{name:'기타 보유종목',value:ordered.slice(3).reduce((n,x)=>n+x.value,0)}];
-   qdNote.hidden=!qa&&!a.qro&&!a.qbLedger;qdNote.textContent=qa?QD.note(s.qd,qa,qr):a.qbLedger?('Google Drive 직접 수신 · '+a.day+' 원장 · 실제 주문 없음 · '+(qbRef?valuationDate+' 평가 (운영 정본 미확정, 비용 전)':'정규장 종가 미확정 · 평가손익 유보')+' · 매도는 원장 모의체결 기록 기준 (접수시각 미입증)'):a.qro?(qro?(qro.started?qro.scope:'계좌 시작 전')+' · '+qro.day+' · '+qro.status:'QTY 시장 판단 엔진과 연동되는 통합계좌의 공개 원장 미연결. 이전 분리계좌 영수증은 과거 기록에서만 조회합니다.'):'';qroArchive.hidden=qroSignals.hidden=!a.qro;
+   qdNote.hidden=!qa&&!a.qro&&!a.qbLedger;qdNote.textContent=qa?QD.note(s.qd,qa,qr):a.qbLedger?('Google Drive 직접 수신 · '+a.day+' 원장 · 실제 주문 없음 · '+(qbRef?valuationDate+' 평가 (운영 정본 미확정, 비용 전)':'정규장 종가 미확정 · 평가손익 유보')+' · 매도는 원장 모의체결 기록 기준 (접수시각 미입증)'):a.qro?(qro?(qro.started?qro.scope:'계좌 시작 전')+' · '+qro.day+' · '+qro.status:'QTY 시장 판단 엔진과 연동되는 통합계좌의 공개 원장 미연결. 이전 분리계좌 영수증은 과거 기록에서만 조회합니다.'):'';qroArchive.hidden=publicSite||!a.qro;qroSignals.hidden=!a.qro;if(publicSite)qdNote.textContent='공개 발행본 '+s.qro.current.published_at+' · 실시간 계좌 아님 · '+qdNote.textContent;
    put(v,41,'QTY 가상매매',original[42],a.origin,'원장 유형',a.candidates?'사전검증':P.terms.account,'기준일',a.day);
-   accounts.forEach((x,j)=>{const value=fmt(x.cash),desc=x.unavailable?'원장 미연결':x.candidates?'후보 '+x.candidates.length+'건':'현금 잔고';const el=block('Account '+(j+1));put(v,[50,55,60,65,70][j],x.name,x.qro?'롱·숏 통합계좌':x.candidates?'사전검증':P.terms.account,value,desc);el.style.outline=j===active?'2px solid #334155':'';el.setAttribute('aria-pressed',String(j===active));click(el,()=>{active=j;side='';search='';render()})});
+   accounts.forEach((x,j)=>{if(!x){const el=block('Account '+(j+1));el.hidden=true;el.inert=true;el.style.display='none';return}const value=fmt(x.cash),desc=x.unavailable?'원장 미연결':x.candidates?'후보 '+x.candidates.length+'건':'현금 잔고';const el=block('Account '+(j+1));put(v,[50,55,60,65,70][j],x.name,x.qro?'롱·숏 통합계좌':x.candidates?'사전검증':P.terms.account,value,desc);el.style.outline=j===active?'2px solid #334155':'';el.setAttribute('aria-pressed',String(j===active));click(el,()=>{active=j;side='';search='';render()})});
    v[48]=active===0?'선택':'';put(v,75,'원장 상세');action(75,gotoDetail);action(76,gotoDetail);put(v,77,'QTY 가상매매 원장',a.name,a.day,'출처',a.origin);
    put(v,82,P.terms.assets+(qr||qbRef&&a.qbLedger?' (참고)':''),fmt(total),'원','평가 기준',valuationDate,P.terms.cumulative+(a.qbLedger?(s.qb?.history?.some(h=>h.transactions.some(t=>Number.isFinite(t.fee)&&t.fee>0))?' (기록 비용 반영)':' (비용 전)'):''),P.signed(result?.cumulative),P.pct(result?.cumulativeRate),a.qbLedger?'당일 실현손익 (비용 전)':'누적 실현손익',P.signed(br?.pnl??qs?.realized),P.terms.cash,fmt(a.cash),'원',P.terms.stock,fmt(stock));
    const weightBar=block('Ledger Financial').querySelector('[class*="72.67%"]');if(weightBar)weightBar.style.width=(weight??0)+'%';
    put(v,97,'투자원금',fmt(initialCapital),'체결 건수',a.count??a.fills?.length??'—','보유종목',known?holds.length+'종목':'—','주식 비중',weight===null?'—':weight.toFixed(2)+'%');
-   for(const [i,t] of [[106,'큐비'],[108,'큐로'],[110,'큐디'],[112,'원장 상세']]){v[i]=t;action(i,i===112?gotoDetail:()=>{active={106:0,108:1,110:2}[i];render()})}
+   for(const [i,t] of [[106,'큐비'],[108,'큐로'],[110,'큐디'],[112,'원장 상세']]){if(publicSite&&(i===106||i===110)){const el=parent(i).closest('button,a')||parent(i);el.hidden=true;el.inert=true;el.style.display='none';continue}v[i]=t;action(i,i===112?gotoDetail:()=>{active={106:0,108:1,110:2}[i];render()})}
    put(v,113,P.terms.allocation,a.day);legendPositions.forEach((p,j)=>{v[115+j]=total?p.name+' '+(100*p.value/total).toFixed(2)+'%':''});v[119]=total?'현금 '+(100*a.cash/total).toFixed(2)+'%':'비중 미제공';
    put(v,120,'누적 자산 추이','시계열 미제공','',a.origin);disableDecoration(block('Yield Trajectory').querySelector('svg'));
    const meter=block('Inline Visual').firstElementChild;if(meter){[...meter.children].forEach((el,j)=>{el.style.width=total?((j===4?a.cash:legendPositions[j]?.value||0)*100/total)+'%':'0%'})}

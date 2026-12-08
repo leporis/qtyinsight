@@ -1,7 +1,8 @@
 /* QTY Insight: shared public navigation; native readers and content remain intact. */
 (()=>{
  'use strict';
- if(new URLSearchParams(location.search).get('input')==='stitch')return;
+ const publicSite=location.hostname.endsWith('github.io');
+ if(!publicSite&&new URLSearchParams(location.search).get('input')==='stitch')return;
  const source=document.currentScript;if(!source?.src)return;
  const base=new URL('../',source.src),root=document.documentElement,body=document.body;
  const pages={
@@ -10,8 +11,9 @@
   accounts:['가상계좌 관리','workspace/accounts.html'],ledger:['원장 상세','workspace/account-detail.html'],reader:['브리핑 원문','workspace/briefing-detail.html'],
   board:['브리핑 게시판','briefings/'],research:['연구보고서','research/'],operations:['운영 관리','workspace/analysis.html#operations']
  };
- const quick=[['home'],['accounts'],['reader'],['ledger'],['board'],['research']];
- const groups=[['시장',['home','market','calendar']],['투자',['discovery','stock','portfolio','accounts','ledger']],['자료·운영',['reader','board','research','operations']]];
+ const quick=publicSite?[['home'],['market'],['calendar'],['discovery'],['accounts','큐로 모의계좌'],['board'],['research']]:[['home'],['accounts'],['reader'],['ledger'],['board'],['research']];
+ const groups=publicSite?[['시장',['home','market','calendar']],['투자',['discovery','accounts','ledger']],['자료',['reader','board','research']]]:[['시장',['home','market','calendar']],['투자',['discovery','stock','portfolio','accounts','ledger']],['자료·운영',['reader','board','research','operations']]];
+ if(publicSite){pages.accounts[0]='큐로 모의계좌';pages.ledger[0]='큐로 원장 상세';}
  const relative=location.pathname.startsWith(base.pathname)?location.pathname.slice(base.pathname.length):'';
  const main=document.querySelector('main');if(!main)return;
  const homeShell=document.querySelector('.home-shell'),paper=root.dataset.qtyiView?.startsWith('paper');
@@ -22,8 +24,8 @@
  if(!side){side=document.createElement('aside');host.insertBefore(side,main)}
  function retain(el){for(const n of [...el.children]){n.dataset.qtyiNavLegacy='';n.hidden=true;n.inert=true}}
  function make(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
- function current(){if(relative==='workspace/analysis.html'){const v=location.hash.slice(1).split('?')[0];return ['discovery','stock','portfolio','operations'].includes(v)?v:'discovery'}if(relative==='workspace/market.html')return 'market';if(relative==='workspace/calendar.html')return 'calendar';if(relative==='workspace/accounts.html')return 'accounts';if(relative==='workspace/account-detail.html')return 'ledger';if(relative==='workspace/briefing-detail.html')return 'reader';if(relative.startsWith('briefings/'))return 'board';if(relative.startsWith('research/'))return 'research';return 'home'}
- function accountHash(){return ['accounts','ledger'].includes(current())&&/^#(?:qb|qro(?:-owned|-inverse)?|qd-short|qd-medium|qd-long)$/.test(location.hash)?location.hash:''}
+ function current(){if(relative==='workspace/analysis.html'){const v=location.hash.slice(1).split('?')[0];return !publicSite&&['discovery','stock','portfolio','operations'].includes(v)?v:'discovery'}if(relative==='workspace/market.html')return 'market';if(relative==='workspace/calendar.html')return 'calendar';if(relative==='workspace/accounts.html')return 'accounts';if(relative==='workspace/account-detail.html')return 'ledger';if(relative==='workspace/briefing-detail.html')return 'reader';if(relative.startsWith('briefings/'))return 'board';if(relative.startsWith('research/'))return 'research';return 'home'}
+ function accountHash(){if(publicSite)return '#qro';return ['accounts','ledger'].includes(current())&&/^#(?:qb|qro(?:-owned|-inverse)?|qd-short|qd-medium|qd-long)$/.test(location.hash)?location.hash:''}
  function routeHash(key){
   if(['accounts','ledger'].includes(key))return accountHash();
   if(!['board','home','reader'].includes(key)||!['board','home','reader'].includes(current()))return '';

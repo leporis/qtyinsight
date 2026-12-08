@@ -25,7 +25,8 @@
  function put(arr,start,...values){values.forEach((v,i)=>arr[start+i]=String(v??'—'))}
  function copy(arr,...indices){for(const i of indices)arr[i]=original[i]}
  async function fetchJSON(path){const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error(r.status);return r.json()}
- const sample=new URLSearchParams(location.search).get('input')==='stitch';
+ const publicSite=location.hostname.endsWith('github.io');
+ const sample=!publicSite&&new URLSearchParams(location.search).get('input')==='stitch';
  if(sample){apply(original);document.title='스티치 디자인 예시 · QTY';document.documentElement.removeAttribute('data-pending');return}
  function common(arr){
   put(arr,0,'QTY','Insight','마켓 브리핑','가상계좌 관리','브리핑 원문','원장 상세','QTY 가상매매',original[7],'조회 전용','QTY','KST','발행 자료');
@@ -107,14 +108,14 @@
       }
       for(const [code,name] of ref.stocks){
         if(typeof code!=='string'||!/^[0-9A-Z]{6}$/.test(code)||typeof name!=='string'||!name||!paras.some(p=>p.includes(name)))return;
-        const link=document.createElement('a');
-        link.href='analysis.html#stock?identifier='+encodeURIComponent(code);link.textContent=name;stocks.append(link);
+        const link=document.createElement(publicSite?'span':'a');
+        if(!publicSite)link.href='analysis.html#stock?identifier='+encodeURIComponent(code);link.textContent=name;stocks.append(link);
       }
       if(sectors.childNodes.length){
-        showRows('Row ',0,5);nodes[168].nodeValue='공개 원문 발췌';sectorRefs.append(sectors);
+        showRows('Row ',0,5);nodes[168].nodeValue='공개 원문 발췌';sectorRefs.append(sectors);if(publicSite)block('Real-Time Leading Sectors').style.display='';
       }
       if(stocks.childNodes.length){
-        showRows('Stock ',0,5);nodes[195].nodeValue='브리핑 언급 종목';stockRefs.append(stocks);
+        showRows('Stock ',0,5);nodes[195].nodeValue='브리핑 언급 종목';stockRefs.append(stocks);if(publicSite)block('Top Movers Watchlist').style.display='';
       }else{
         nodes[199].nodeValue='공개 본문과 대조된 종목 없음';nodes[201].nodeValue='';
       }
@@ -147,7 +148,7 @@
    put(v,167,'업종 · 테마 동향','구조화 자료 미연결');put(v,169,'','구조화 업종·테마 자료 미제공','원문에서 관련 내용을 확인하세요.');showRows('Row ',1,5);
    put(v,195,'종목 동향','원문 보기');action(196,()=>openText(selected));put(v,198,'','구조화 종목 자료 미제공','','원문에서 관련 내용을 확인하세요.');showRows('Stock ',1,5);
    for(const k of ['Row 1','Stock 1'])disableDecoration(block(k)?.querySelector('.absolute'));
-   put(v,229,'주요 경제지표 일정','공개 발행 기준');apply(v);showRows('Event ',0,4);void showReferences(selected);
+   put(v,229,'주요 경제지표 일정','공개 발행 기준');apply(v);showRows('Event ',0,4);if(publicSite){block('Real-Time Leading Sectors').style.display='none';block('Top Movers Watchlist').style.display='none'}void showReferences(selected);
    const cal=block('Economic Calendar');if(window.QTYInsightEconomic)window.QTYInsightEconomic.panel(cal,day);else nodes[230].nodeValue='공개 일정 연결 불가';
   }
   addEventListener('hashchange',fromHash);fromHash()
