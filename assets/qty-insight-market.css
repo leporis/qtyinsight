@@ -6,3 +6,6 @@
 #wide td:last-child{white-space:normal;overflow-wrap:anywhere;text-align:left}#wide th:last-child{text-align:left}.insight-table-wrap{width:100%;min-width:0}#market-view>*{min-width:0}#market-view .home-panel{max-width:100%}.qty-quote-body>*{min-width:0}
 @media(max-width:800px){.insight-table-wrap th{white-space:normal;word-break:keep-all}.insight-table-wrap th,.insight-table-wrap td{padding:6px 5px}#wide td:first-child{white-space:normal;word-break:keep-all}}
 .note{overflow-wrap:anywhere}
+
+/* Keep published market card labels within the existing grid. */
+.qty-quotes-tabs button>span{max-width:100%;overflow-wrap:anywhere;word-break:keep-all;font-size:12px}.qty-quotes-tabs button>strong{max-width:100%;font-size:clamp(14px,1.5vw,19px);white-space:normal}.qty-quotes-tabs button>small{max-width:100%}

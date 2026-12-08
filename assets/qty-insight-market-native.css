@@ -15,7 +15,7 @@
 .qty-native-quote-chart{width:100%;min-width:0}
 
 /* Market-detail quote board only: no duplicate briefing or four-axis panels. */
-#market-view>.insight-section,#market-view>.insight-market-grid{display:none!important}
+/* API-backed market sections remain visible; the legacy native view hides its whole root. */
 .qty-native-quote-groups{display:grid;gap:12px;margin:10px 0 16px}
 .qty-native-quote-group h3{font-size:13px;font-weight:650;color:var(--qtyi-muted);margin:0 0 6px}
 .qty-native-quote-group .qty-native-quote-strip{grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));margin:0}
