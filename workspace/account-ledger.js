@@ -86,4 +86,4 @@ async function accounts(){
  else if(d.ledger_proof?.account?.owned&&d.ledger_proof?.account?.inverse&&Array.isArray(d.ledger_proof.new_fills)){legacySource=d;oldRoute=true;active=names[1]}
  else if((d.operational===false&&d.accounts&&Array.isArray(d.rows))||['단기','중기','장기'].every(p=>QD.account(d,p))){source.display_performance=null;qd=d;active=names[2]}else throw Error();render()}catch{put('status','선택한 파일의 원장 형식을 확인할 수 없습니다.')}};render()
 }
-accounts();
+if(hosted&&window.QTYInsightQROCurrent)window.QTYInsightQROCurrent.show();else accounts();

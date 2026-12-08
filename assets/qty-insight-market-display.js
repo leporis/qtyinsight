@@ -3,7 +3,8 @@
 'use strict';
 const finite=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 const el=(tag,klass,txt)=>{const n=document.createElement(tag);if(klass)n.className=klass;if(txt!==undefined)n.textContent=txt;return n;};
-const krKeys=['KOSPI','KOSDAQ'],usKeys=['SP500','NASDAQCOM','DJIA'];
+const krKeys=['KOSPI','KOSDAQ'],usKeys=['SP500','NASDAQCOM','DJIA','NASDAQSOX'];
+const directKeys=['KOSPI','KOSDAQ','KOSPI200_FUTURES','CREDIT_FINANCING','MARKET_TURNOVER',...usKeys],zeroOK=k=>['CREDIT_FINANCING','MARKET_TURNOVER'].includes(k);
 const percent=v=>(v>0?'+':'')+v.toFixed(2)+'%';
   function macroPresentation(m) {
     const valid=m?.schema==='QTY_MACRO_WEATHER_V1'&&m.source_role==='MACRO_WEATHER_INFORMATION_SUPPORT'&&
@@ -73,14 +74,18 @@ const percent=v=>(v>0?'+':'')+v.toFixed(2)+'%';
     return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
       Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
   }
-  function indexRows(rows){
+  function indexRows(rows,key){
     return Array.isArray(rows)&&rows.length>0&&rows.length<40000&&rows.every((r,i)=>
-      Array.isArray(r)&&validDay(r[0])&&Number.isFinite(r[1])&&r[1]>0&&(!i||rows[i-1][0]<r[0]));
+      Array.isArray(r)&&validDay(r[0])&&Number.isFinite(r[1])&&(zeroOK(key)?r[1]>=0:r[1]>0)&&(!i||rows[i-1][0]<r[0]));
   }
   function operationalIndexData(ctx){
     const domain=ctx?.domains?.market_index_quotes;
     const meta={},series={},history={};
     if(domain?.contract!=='QTY_MARKET_INDEX_QUOTES_READ_ONLY_V1'||domain.automatic_action!==false||domain.order_execution!==false)return {meta,series,history};
+    if(domain.operational_us_indices){
+      for(const k of directKeys){const q=usKeys.includes(k)?domain.operational_us_indices[k]:domain.indices?.[k];if(!q||!['CLOSE_ONLY','OHLC_COMPLETE'].includes(q.status)||!Array.isArray(q.rows))continue;const rows=q.rows.map(r=>[r.date,r.close]);if(!indexRows(rows,k))continue;series[k]=rows;meta[k]=q;history[k]={};for(const r of q.rows)if(Array.isArray(r.ohlc))history[k][r.date]=r.ohlc;}
+      return {meta,series,history};
+    }
     for(const k of [...krKeys,...usKeys]){
       const q=domain.indices?.[k];if(!q||!['OHLC_COMPLETE','CLOSE_ONLY'].includes(q.status)||!validDay(q.as_of)||!Array.isArray(q.rows))continue;
       const source=q.source||{},role=krKeys.includes(k)?'OPERATIONAL_MARKET_AMOUNT':'CANONICAL_FG0035';
@@ -100,13 +105,15 @@ const percent=v=>(v>0?'+':'')+v.toFixed(2)+'%';
     if(!heading)return;
     let board=o.querySelector('.qty-quotes');
     if(!board){board=el('section','qty-quotes');(o.querySelector('[data-testid="r673-market-amount-bottom"]')||o.querySelector('.qty-session-brief')||heading).before(board);}
-    const labels={KOSPI:'코스피',KOSDAQ:'코스닥',SP500:'S&P 500',NASDAQCOM:'나스닥 종합',DJIA:'다우존스'};
+    const direct=!!ctx?.domains?.market_index_quotes?.operational_us_indices;
+    const labels=direct?{KOSPI:'코스피',KOSDAQ:'코스닥',KOSPI200_FUTURES:'코스피200 선물',CREDIT_FINANCING:'신용융자 잔고',MARKET_TURNOVER:'증시 거래대금',SP500:'S&P 500',NASDAQCOM:'나스닥 종합',DJIA:'다우존스',NASDAQSOX:'필라델피아 반도체(SOX)'}:{KOSPI:'코스피',KOSDAQ:'코스닥',SP500:'S&P 500',NASDAQCOM:'나스닥 종합',DJIA:'다우존스'};
+    const sourceLabel=q=>q.source?.provider==='FRED'?'FRED 기준값':q.source?.provider==='YAHOO_FINANCE'?'Yahoo 잠정값':q.source?.role||'QTY 운영 원천';
     const tabs=el('div','qty-quotes-tabs'),body=el('div','qty-quote-body');
     function select(key){
       board.dataset.selected=key;delete board.dataset.ohlcCount;delete board.dataset.plotMode;delete board.dataset.sourceDate;
       for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.key===key));
       const meta=metadata[key]||{};
-      if(!indexRows(series[key])||series[key].length<2){
+      if(!indexRows(series[key],key)||series[key].length<2){
         body.replaceChildren(el('p','','운영 시세 미확인 · '+(key==='DJIA'?'등록된 운영 원천이 확인되지 않았습니다.':'현재 정본에서 유효한 종가를 확인할 수 없습니다.')));return;
       }
       const rows=series[key].slice(-20),values=rows.map(r=>r[1]),lo=Math.min(...values),hi=Math.max(...values);
@@ -138,7 +145,7 @@ const percent=v=>(v>0?'+':'')+v.toFixed(2)+'%';
       });
       add('text',{x:5,y:132,'font-size':11},money.some(Number.isFinite)?'시장 거래대금 · 조원':'시장 거래대금 자료 없음');
       if(maxAmt)add('text',{x:516,y:146,'font-size':11},(maxAmt/1e12).toFixed(2));
-      chart.append(svg,el('small','',rows[0][0]+' — '+date+(useOHLC?' · 양봉 빨강 / 음봉 파랑':' · 종가선')+' · 검증 일봉 '+known.length+'/'+rows.length+'일 · 운영 원천 '+(meta.source?.role==='CANONICAL_FG0035'?'FG0035':key==='KOSPI'&&useOHLC?'시장거래대금·코스피 OHLC':'시장거래대금')));
+      chart.append(svg,el('small','',rows[0][0]+' — '+date+(useOHLC?' · 양봉 빨강 / 음봉 파랑':' · 종가선')+' · 검증 일봉 '+known.length+'/'+rows.length+'일 · 운영 원천 '+(meta.source?.role==='CANONICAL_FG0035'?'FG0035':direct?sourceLabel(meta):key==='KOSPI'&&useOHLC?'시장거래대금·코스피 OHLC':'시장거래대금')));
       const info=el('div','qty-quote-info');info.append(el('strong','','시장 현황'),el('p','','기간 최저 '+lo.toLocaleString('ko-KR')+' · 최고 '+hi.toLocaleString('ko-KR')));
       const wide=ctx?.domains?.market_wide;
       if(krKeys.includes(key)&&wide?.status==='VALUE'&&wide.as_of===date){
@@ -150,15 +157,15 @@ const percent=v=>(v>0?'+':'')+v.toFixed(2)+'%';
       body.replaceChildren(chart,info);
     }
     for(const [key,label] of Object.entries(labels)){
-      if(!indexRows(series[key])||series[key].length<2){
+      if(!indexRows(series[key],key)||series[key].length<2){
         const b=el('button');b.type='button';b.dataset.key=key;b.dataset.quoteStatus='UNAVAILABLE';b.append(el('span','',label),el('strong','','미확인'),el('small','','운영 원천 미확인'));b.onclick=()=>select(key);tabs.append(b);continue;
       }
       const rows=series[key], [day,value]=rows.at(-1),prior=rows.at(-2)[1];
       const b=el('button');b.type='button';b.dataset.key=key;b.dataset.quoteStatus=metadata[key]?.status||'UNAVAILABLE';
-      const change=el('span','',percent((value/prior-1)*100));change.style.color=value>=prior?'#a63140':'#2356a4';
+      const change=el('span','',direct?sourceLabel(metadata[key]||{}):prior!==0?percent((value/prior-1)*100):'—');if(!direct)change.style.color=value>=prior?'#a63140':'#2356a4';
       b.append(el('span','',label),el('strong','',value.toLocaleString('ko-KR',{minimumFractionDigits:2})),change);
       if(typeof qtyR5TrendSeries==='function'&&typeof qtyR5TrendGraphic==='function'){const mini=qtyR5TrendSeries(rows.slice(-20).map(([date,value])=>({date,value})),day,r=>r.value,value);const graph=qtyR5TrendGraphic(mini,label+' 종가');if(graph){b.append(graph,el('small','qty-r5-quote-period','최근 '+mini.length+'거래일'));}}
-      b.append(el('small','',day+' 종가'));
+      b.append(el('small','',day+(zeroOK(key)?' 관측 · '+(metadata[key]?.unit||''):' 종가')));
       b.onclick=()=>select(key);tabs.append(b);
     }
     if(!tabs.firstChild){board.replaceChildren(el('p','','표시할 시세가 없습니다.'));return;}

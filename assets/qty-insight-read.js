@@ -11,6 +11,10 @@ async function read(key,value){
  if(!Object.hasOwn(specs,key))fail('BAD_KEY');const s=specs[key];
  if(s.parameter==='identifier'&&!id(value))fail('BAD_KEY');if(s.parameter==='period'&&!['60','120','250'].includes(value))fail('BAD_KEY');if(!s.parameter&&value!==undefined)fail('BAD_KEY');
  if(!local&&s.private)fail('PRIVATE_ONLY');
+ if(!local&&window.QTYInsightCurrent&&['market','universe','discovery'].includes(key)){
+  const o=await window.QTYInsightCurrent.read(key);
+  if(o!==null){if(o.schema!=='QTY_INSIGHT_APPROVED_API_PROJECTION_V1'||o.publication_approved!==true||o.source_api!==s.path||o.source_contract!==(s.contract||s.path)||!validTime(o.published_at)||!object(o.payload)||o.automatic_action!==false||o.order_execution!==false||(s.contract&&o.payload.contract!==s.contract))fail('BAD_PUBLICATION');return {mode:'public',payload:o.payload,published_at:o.published_at,source_note:o.source_note};}
+ }
  const path=local?s.path+(s.parameter?'?'+s.parameter+'='+encodeURIComponent(value):''):s.folder?s.folder+'/'+encodeURIComponent(value)+'.json':s.file;
  if(!path)fail('BAD_KEY');const u=new URL(path,document.baseURI);if(u.origin!==location.origin)fail('BAD_KEY');
  let r;try{r=await fetch(u.href,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)})}catch(_){fail('READ_FAILED')}

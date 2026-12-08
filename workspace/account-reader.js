@@ -2,6 +2,7 @@
 // The Stitch export supplies every component and text-node position.
 // Both the design sample and the QTY adapter use these same nodes.
 (async function(){
+ if(location.hostname.endsWith('github.io')&&window.QTYInsightQROCurrent){await window.QTYInsightQROCurrent.show();return}
  const keyList=['qb','qro','qd-short','qd-medium','qd-long'];
  const detail='account-detail.html',QD=window.QTYQDView,QRO=window.QTYQROView,P=window.QTYPaperReturns;
  function qbPublished(q){
