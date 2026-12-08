@@ -39,7 +39,13 @@ async function refresh(){
  try{
   const result=await window.QTYInsightRead.read('market');if(current!==epoch)return;
   if(!contract(result.payload))throw Error('운영 시장 응답 계약 불일치');
-  const native=result.payload.market_view_projection;const shown=native&&window.QTYInsightNativeMarket?.render(native);if(native&&!shown)throw Error('BAD_PUBLICATION');if(!shown){by('market-view').hidden=false;const previousNative=by('qty-native-market');if(previousNative)previousNative.hidden=true;renderMarket(result.payload);}by('connection').textContent=result.mode==='local'?'QTY API · 조회 전용':shown?'QTY 운영 화면 발행 자료 · 조회 전용':'공개 승인 자료 · 실시간 시세 아님';
+  const host=by('qty-shared-market');
+  const shared=window.QTYSharedMarket?.render(result.payload)===true;
+  if(shared){host.hidden=false;by('market-view').hidden=true;const n=by('qty-native-market');if(n)n.hidden=true;}
+  else{if(host)host.hidden=true;const native=result.payload.market_view_projection;const shown=native&&window.QTYInsightNativeMarket?.render(native);if(native&&!shown)throw Error('BAD_PUBLICATION');if(!shown){by('market-view').hidden=false;const n=by('qty-native-market');if(n)n.hidden=true;renderMarket(result.payload);}}
+  const clockUpdated=window.QTYSharedClock?.render(result.payload)===true;
+  if(!clockUpdated&&by('qty-clock-public-panel')){const old=by('qtyi-crisis-clock');let note=old.querySelector('.qty-clock-retained');if(!note){note=el('p','note qty-clock-retained','이번 발행에 시계 자료가 없어 직전 발행을 표시합니다.');old.prepend(note);}}
+  by('connection').textContent=result.mode==='local'?'QTY API · 조회 전용':shared?'QTY 공통 렌더러 · 공개 발행 자료':'QTY 발행 자료 · 공통 표시용 데이터 갱신 전';
   lastPublicStamp=result.mode==='public'?result.published_at:null;
   by('publication-meta').textContent=result.mode==='local'?'각 원천 관측일을 별도 표시합니다.':'발행시각 '+result.published_at+' · '+result.source_note;
  }catch(e){
