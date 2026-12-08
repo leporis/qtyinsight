@@ -45,12 +45,13 @@ async function refresh(){
   else{if(host)host.hidden=true;const native=result.payload.market_view_projection;const shown=native&&window.QTYInsightNativeMarket?.render(native);if(native&&!shown)throw Error('BAD_PUBLICATION');if(!shown){by('market-view').hidden=false;const n=by('qty-native-market');if(n)n.hidden=true;renderMarket(result.payload);}}
   const clockUpdated=window.QTYSharedClock?.render(result.payload)===true;
   if(!clockUpdated&&by('qty-clock-public-panel')){const old=by('qtyi-crisis-clock');let note=old.querySelector('.qty-clock-retained');if(!note){note=el('p','note qty-clock-retained','이번 발행에 시계 자료가 없어 직전 발행을 표시합니다.');old.prepend(note);}}
-  by('connection').textContent=result.mode==='local'?'QTY API · 조회 전용':shared?'QTY 공통 렌더러 · 공개 발행 자료':'QTY 발행 자료 · 공통 표시용 데이터 갱신 전';
+  if(shared||clockUpdated)window.QTYInsightMarketPublicUI?.apply(result.payload);
+  by('connection').textContent=result.mode==='local'?'조회 전용':shared?'':'일부 자료 이전 발행 형식';
   lastPublicStamp=result.mode==='public'?result.published_at:null;
-  by('publication-meta').textContent=result.mode==='local'?'각 원천 관측일을 별도 표시합니다.':'발행시각 '+result.published_at+' · '+result.source_note;
+  by('publication-meta').textContent=result.mode==='local'?'':'자료 발행: '+new Date(result.published_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' KST';
  }catch(e){
   if(current!==epoch)return;
-  by('connection').textContent='미연결 · '+window.QTYInsightRead.message(e);
+  by('connection').textContent='자료 조회 실패';
   if(lastPublicStamp){
    by('publication-meta').textContent='직전 확인 자료 표시 · 발행시각 '+lastPublicStamp;
   }else{
