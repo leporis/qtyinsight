@@ -239,46 +239,30 @@ function candidateBasis(row){
   if(row.basis.liquidity)details.append(note('유동성 근거 기준일 '+row.basis.liquidity.as_of+' · 거래대금 비율 '+row.basis.liquidity.ratio));
   return details;
 }
+/* R06: public view renders the selected rows verbatim. Local view reuses the verified native block. */
 async function discovery(e){
-  const card=section('후보 검토 목록'),body=E('div');
-  card.append(note('그룹은 QTY의 검토 조건으로 나뉩니다. 같은 그룹 안에서는 표시 순서를 유지합니다.'),body);
-  host.append(card);
-  try{
-    const [u,o]=await Promise.all([loadUniverse(),R.read('discovery')]);
-    if(e!==epoch)return;
-    universe=u;
-    const rows=validateReview(o.payload);
-    status.textContent=stamp(o);card.dataset.state='READY';
-    if(o.payload.liquidity_source_note)body.append(note(o.payload.liquidity_source_note));
-    const search=E('input');search.type='search';search.placeholder='종목명 · 종목코드 · 섹터 · 테마';search.setAttribute('aria-label','후보 검색');
-    const eligibility=select('검토 상태',[['ALL','전체'],['ELIGIBLE','검토 가능'],['EXCLUDED','현재 검토 대상 아님'],['HOLD_UNAVAILABLE','검토 보류']]);
-    const sectors=select('섹터',[['ALL','전체 섹터'],...[...new Set(rows.flatMap(r=>r.sectors))].sort((a,b)=>a.localeCompare(b,'ko')).map(x=>[x,x])]);
-    const groupIds=[...new Set(rows.map(r=>r.groupId))];
-    const groups=select('검토 그룹',[['ALL','전체 그룹'],...groupIds.map(id=>[id,id])]);
-    const controls=E('div',null,'domain-controls'),meta=note(''),list=E('div'),more=E('button','더 보기');
-    controls.append(search,eligibility,sectors);
-    if(groupIds.length>1)controls.append(groups);
-    more.type='button';body.append(controls,meta,list,more);
-    let count=60;
-    function render(){
-      const q=search.value.trim().toUpperCase();
-      const filtered=rows.filter(r=>(eligibility.value==='ALL'||r.eligibilityRaw===eligibility.value)&&
-        (sectors.value==='ALL'||r.sectors.includes(sectors.value))&&(groups.value==='ALL'||r.groupId===groups.value)&&
-        (!q||[r.identifier,r.name,r.market,...r.sectors,...r.themes].join(' ').toUpperCase().includes(q)));
-      meta.textContent='표시 '+Math.min(count,filtered.length)+' / '+filtered.length+' · 전체 '+rows.length+'개 · 원본 검토 순서 유지';
-      const cells=filtered.slice(0,count).map(r=>{
-        const id=E('div');id.append(linkStock(r.identifier,r.name),note(r.identifier+' · '+r.market));
-        const proof=E('div');proof.append(document.createTextNode(r.contextSummary.join(' · ')+(r.sectorAsOf?' / '+r.sectorAsOf:'')));
-        if(r.basis)proof.append(candidateBasis(r));
-        return [id,r.eligibility,proof,r.attentionNotes.join(' · ')||'추가 확인 사항 없음'];
-      });
-      list.replaceChildren(table(['종목','검토 상태','검토 근거','확인 필요'],cells));
-      more.hidden=count>=filtered.length;
-    }
-    for(const c of [search,eligibility,sectors,groups])c.addEventListener(c===search?'input':'change',()=>{count=60;render()});
-    more.onclick=()=>{count+=60;render()};render();
-  }catch(err){if(e===epoch){fail(body,R.message(err));status.textContent='미연결 · QTY 원천 확인 필요'}}
+ const card=section('현재 검토 대상'),body=E('div');host.append(card);card.append(body);
+ if(R.local){
+  const link=E('a','종목 발굴 전체 화면 열기');link.href='/qty_discovery_review_auto.html';
+  const frame=E('iframe');frame.title='QTY 종목 발굴 심사';frame.src='/qty_discovery_review_auto.html?qtyEmbed=overview';frame.style.cssText='display:block;width:100%;min-height:700px;border:0;';
+  body.append(note('QTY 운영 심사 화면 · 기존 심사 기능 및 이력'),link,frame);status.textContent='QTY 정본 · 조회 전용';return;
+ }
+ card.prepend(note('QTY 6단계 정상 심사의 최종 검토 결과입니다. 이 화면은 별도로 종목을 선정하거나 투자·주문을 판단하지 않습니다.'));
+ try{
+  const o=await R.read('discovery');if(e!==epoch)return;const p=o.payload;status.textContent=stamp(o);
+  if(p.status==='UNAVAILABLE'){fail(body,'현재 검토 대상 확인 불가 · QTY 정본 및 공개 발행 확인 필요');return;}
+  card.dataset.state='READY';body.append(note('발행 기준 검토 대상 '+p.selected_stock_count+'종목 · '+p.selected_case_count+'건 · 데이터 기준 '+p.data_as_of+' · 최종 검토 '+p.review_date+' · 원천 점검 '+p.source_checked_at));
+  if(!p.rows.length){body.append(note('현재 검토 대상 없음'));return;}
+  const labels={filing:'공식 공시',flow:'수급',technical:'기술적 신호',value:'가치평가'};
+  const cells=p.rows.map(r=>{
+   const name=E('div');name.append(E('strong',r.name),note(r.code+' · '+r.period));
+   const first=r.first_discovered_at?'정본 최초 관측 '+r.first_discovered_at.slice(0,10):r.first_recorded_discovery_at?'최초 보존 기록 '+r.first_recorded_discovery_at.slice(0,10)+' · 실제 최초 발굴일 미확인':'최초 발굴일 미확인';
+   const evidence=E('div');if(!r.evidence.length)evidence.append(note('공개 승인 근거 없음 · QTY 내부 근거 별도 보존'));else for(const v of r.evidence)evidence.append(note((labels[v.source]||v.source)+' · '+v.date+(v.archived?' · 과거 보존 근거':'')+' · '+v.fact));
+   return [name,first,r.last_review_date,r.data_as_of,evidence];
+  });body.append(table(['종목','최초 발굴 / 보존','최종 검토일','데이터 기준일','공개 근거'],cells));
+ }catch(err){if(e===epoch){fail(body,R.message(err));status.textContent='현재 검토 대상 확인 불가';}}
 }
+
 function validStock(p,id){return p?.status==='OK'&&p.schema==='QTY_INVESTOR_WORKSPACE_DISPLAY_V1'&&p.contract==='SOURCE_NATIVE_READ_ONLY_DISPLAY_NO_DECISION_LOGIC'&&p.identifier===id&&p.automatic_action===false&&p.order_execution===false&&p.domains&&typeof p.domains==='object';}
 function rowsOK(rs){return Array.isArray(rs)&&rs.length>0&&rs.every((r,i)=>day(r.date)!=='미확인'&&[r.open,r.high,r.low,r.close,r.volume].every(num)&&r.low>0&&r.low<=Math.min(r.open,r.close)&&r.high>=Math.max(r.open,r.close)&&r.volume>=0&&(!i||rs[i-1].date<r.date));}
 function candle(box,rs){const data=rs.slice(-60),low=Math.min(...data.map(r=>r.low)),high=Math.max(...data.map(r=>r.high)),vol=Math.max(0,...data.map(r=>r.volume)),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 720 240');svg.setAttribute('role','img');svg.setAttribute('aria-label','QTY 원천 일별 가격 및 거래량');const add=(tag,attrs,t)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(t!=null)n.textContent=t;svg.append(n);return n};const px=i=>20+(i+.5)*620/data.length,py=v=>16+142*(high===low?.5:(high-v)/(high-low)),w=Math.min(11,450/data.length);for(const [v,y] of [[high,16],[low,158]]){add('line',{x1:10,x2:644,y1:y,y2:y,stroke:'#e2e8f0'});add('text',{x:650,y:y+3,'font-size':10},fmt(v))}data.forEach((r,i)=>{const c=r.close>r.open?'#DC2626':r.close<r.open?'#2563EB':'#64748B',x=px(i);add('line',{x1:x,x2:x,y1:py(r.high),y2:py(r.low),stroke:c});const rect=add('rect',{'data-price-date':r.date,x:x-w/2,y:Math.min(py(r.open),py(r.close)),width:w,height:Math.max(1,Math.abs(py(r.open)-py(r.close))),fill:c});const t=document.createElementNS(ns,'title');t.textContent=r.date+' 시 '+r.open+' 고 '+r.high+' 저 '+r.low+' 종 '+r.close;rect.append(t);if(vol)add('rect',{x:x-w/2,y:216-42*r.volume/vol,width:w,height:42*r.volume/vol,fill:c,opacity:.55});});add('text',{x:14,y:174,'font-size':10},'거래량');add('text',{x:14,y:233,'font-size':10},data[0].date);add('text',{x:630,y:233,'text-anchor':'end','font-size':10},data.at(-1).date);box.replaceChildren(svg,note('최근 '+data.length+'개 원천 봉 · '+data[0].date+' ~ '+data.at(-1).date+' · QTY 제공 OHLCV'));}
