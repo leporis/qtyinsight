@@ -1,0 +1,52 @@
+{
+  "title": "삼성전자 M&A와 성장 밸류체인 연구",
+  "publisher_label": "QTY Research Lab",
+  "edition": "R08",
+  "approval_date_kst": "2026-12-10",
+  "approval_scope": "User-authorized distribution and public release; no representation of regulatory or professional approval.",
+  "valuation_model_revision": "R06",
+  "files": [
+    {
+      "filename": "report.html",
+      "size_bytes": 1278980,
+      "sha256": "fb88081a6854ebb79bde1d8658c2a6f23db6b96c51b476054f617acdcb2f047f",
+      "git_blob_sha": "58c1b2c250b0617e332e8d61246694326c938a8d"
+    },
+    {
+      "filename": "report.pdf",
+      "size_bytes": 1609470,
+      "sha256": "be8e6d5c5cf2e7d0b2082078c00a9135572ae30df64cd7c39cb9ea9f9da24b8f",
+      "git_blob_sha": "2047034a0ffbf75e5d64d7ed2244f6ac88bd2d96"
+    },
+    {
+      "filename": "report-landscape.pdf",
+      "size_bytes": 1610670,
+      "sha256": "9ea8b2ac96db6c131161da283e7c98f15833275d248b632ba50a1e6831e42fbb",
+      "git_blob_sha": "f5b331d208ab6007bbdbafa92247854999d58be3"
+    },
+    {
+      "filename": "presentation.pptx",
+      "size_bytes": 3602881,
+      "sha256": "5eed77cf75551b0b26772b821a48e82814388064b606c3f6a723ea3d382a94a5",
+      "git_blob_sha": "a73278839f0b0b4e748c5527e00085ac4b1dda60"
+    },
+    {
+      "filename": "presentation.pdf",
+      "size_bytes": 2134443,
+      "sha256": "3da4730287faf654c21cf37e11385459f916834c0d3787627f3ffc31e46f8c35",
+      "git_blob_sha": "3fa1dec87c1692cc0c6528be6dea6686e3997f5a"
+    },
+    {
+      "filename": "valuation-model-R06.json",
+      "size_bytes": 59041,
+      "sha256": "ded031f206283aa273802c54332d8faa588f2ae09ea8a2477e54a360695b9b69",
+      "git_blob_sha": "0c13e7caf8830ac63190e6430f38c142047793ae"
+    },
+    {
+      "filename": "README.md",
+      "size_bytes": 3325,
+      "sha256": "9537b87aed6406cfd7280b22955904b347c200bdf1920703a1c9c15bb2ba59ed",
+      "git_blob_sha": "943faa921211caf1ab76758448e2f0daf8c01483"
+    }
+  ]
+}
