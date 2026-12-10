@@ -9,10 +9,10 @@
   home:['종합 시황 브리핑','workspace/index.html'],market:['시장 상세','workspace/market.html'],calendar:['증시 캘린더','workspace/calendar.html'],
   discovery:['종목 발굴','workspace/analysis.html#discovery'],stock:['종목 분석','workspace/analysis.html#stock'],portfolio:['포트폴리오','workspace/analysis.html#portfolio'],
   accounts:['가상계좌 관리','workspace/accounts.html'],ledger:['원장 상세','workspace/account-detail.html'],reader:['브리핑 원문','workspace/briefing-detail.html'],
-  board:['브리핑 게시판','briefings/'],research:['연구보고서','research/'],operations:['운영 관리','workspace/analysis.html#operations']
+  board:['브리핑 게시판','briefings/'],research:['연구보고서','research/'],corporate:['회사 홈페이지','index.html'],corporate_about:['회사 소개','about.html'],operations:['운영 관리','workspace/analysis.html#operations']
  };
  const quick=publicSite?[['home'],['market'],['calendar'],['discovery'],['accounts','큐로 모의계좌'],['board'],['research']]:[['home'],['accounts'],['reader'],['ledger'],['board'],['research']];
- const groups=publicSite?[['시장',['home','market','calendar']],['투자',['discovery','accounts','ledger']],['자료',['reader','board','research']]]:[['시장',['home','market','calendar']],['투자',['discovery','stock','portfolio','accounts','ledger']],['자료·운영',['reader','board','research','operations']]];
+ const groups=publicSite?[['시장',['home','market','calendar']],['투자',['discovery','accounts','ledger']],['자료',['reader','board','research']],['회사',['corporate','corporate_about']]]:[['시장',['home','market','calendar']],['투자',['discovery','stock','portfolio','accounts','ledger']],['자료·운영',['reader','board','research','operations']]];
  if(publicSite){pages.accounts[0]='큐로 모의계좌';pages.ledger[0]='큐로 원장 상세';}
  const relative=location.pathname.startsWith(base.pathname)?location.pathname.slice(base.pathname.length):'';
  const main=document.querySelector('main');if(!main)return;
